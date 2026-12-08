@@ -15,3 +15,14 @@ body { font-family: 'Nunito Sans', system-ui, sans-serif; }
   .print-area, .print-area * { visibility: visible !important; }
   .print-area { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 24px; }
 }
+
+/* Brand primary — linear gradient #F16C35 (1%) → #F6A117 (100%), dark end bottom-right.
+   Text on it stays dark (#111827): 5.6:1 on the darkest stop. */
+:root {
+  --primary-gradient: linear-gradient(285deg, #F16C35 1%, #F6A117 100%);
+  --primary-gradient-hover: linear-gradient(285deg, #E25A22 1%, #EC910A 100%);
+}
+.bg-primary-gradient { background-image: var(--primary-gradient); }
+.btn-primary { background-image: var(--primary-gradient); }
+.btn-primary:hover:not(:disabled) { background-image: var(--primary-gradient-hover); }
+.btn-primary:disabled { background-image: none; background-color: #C4C4C4; }

@@ -23,7 +23,7 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   // "Generate Course", "Continue", "Publish"
-  primary: 'bg-[#F48120] text-[#111827] hover:bg-[#E5700F] disabled:bg-[#C4C4C4] disabled:hover:bg-[#C4C4C4]',
+  primary: 'btn-primary bg-[#F16C35] text-[#111827]',
   // "Cancel", "Save Draft"
   secondary: 'bg-white text-[#374151] border border-[#E5E7EB] font-medium hover:bg-[#F9FAFB] disabled:text-[#9CA3AF] disabled:hover:bg-white',
   // "Generate with AI" inline helpers
