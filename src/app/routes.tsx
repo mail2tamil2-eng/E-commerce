@@ -12,6 +12,7 @@ import { CheckoutPage } from './pages/learner/CheckoutPage';
 import { PaymentPage } from './pages/learner/PaymentPage';
 import { MyOrdersPage } from './pages/learner/MyOrdersPage';
 import { OrderDetailsPage } from './pages/OrderDetailsPage';
+import { ADMIN_ONLY } from './config';
 
 export const router = createBrowserRouter([
   {
@@ -25,13 +26,15 @@ export const router = createBrowserRouter([
       { path: 'admin/orders/:orderId', element: <OrderDetailsPage audience="admin" /> },
       { path: 'admin/gst', element: <GstInvoicesPage /> },
       { path: 'admin/settings', element: <EcommerceSettingsPage /> },
-      { path: 'on-hold/:feature', element: <OnHoldPage /> },
-      { path: 'learn/courses', element: <CataloguePage /> },
-      { path: 'learn/cart', element: <CartPage /> },
-      { path: 'learn/checkout', element: <CheckoutPage /> },
-      { path: 'learn/payment/:orderId', element: <PaymentPage /> },
-      { path: 'learn/orders', element: <MyOrdersPage /> },
-      { path: 'learn/orders/:orderId', element: <OrderDetailsPage audience="learner" /> },
+      ...(ADMIN_ONLY ? [] : [
+        { path: 'on-hold/:feature', element: <OnHoldPage /> },
+        { path: 'learn/courses', element: <CataloguePage /> },
+        { path: 'learn/cart', element: <CartPage /> },
+        { path: 'learn/checkout', element: <CheckoutPage /> },
+        { path: 'learn/payment/:orderId', element: <PaymentPage /> },
+        { path: 'learn/orders', element: <MyOrdersPage /> },
+        { path: 'learn/orders/:orderId', element: <OrderDetailsPage audience="learner" /> },
+      ]),
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

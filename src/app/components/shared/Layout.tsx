@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
   BadgePercent, BookOpen, Boxes, FileText, Home, IndianRupee, Receipt, RotateCcw, Settings, ShoppingCart, Undo2,
@@ -6,6 +6,7 @@ import {
 import { AppHeader, AppSidebar, type NavGroup } from '../saas';
 import { cn } from '../ui/utils';
 import { useStore } from '../../domain/store';
+import { ADMIN_ONLY } from '../../config';
 import type { Role } from '../../domain/types';
 import logo from '../../../assets/axle-korp-logo.jpg';
 import mark from '../../../assets/axle-mark.svg';
@@ -21,14 +22,14 @@ const ADMIN_NAV: NavGroup[] = [
       { id: '/admin/settings', label: 'Settings', icon: Settings },
     ],
   },
-  {
+  ...(ADMIN_ONLY ? [] : [{
     title: 'Awaiting PM confirmation',
     items: [
       { id: '/on-hold/bundles', label: 'Bundles', icon: Boxes, tag: 'On hold' },
       { id: '/on-hold/refunds', label: 'Refunds', icon: RotateCcw, tag: 'On hold' },
       { id: '/on-hold/homepage', label: 'Pre-login Homepage', icon: Home, tag: 'On hold' },
     ],
-  },
+  }]),
 ];
 
 function learnerNav(cartCount: number): NavGroup[] {
@@ -76,6 +77,9 @@ export function Layout() {
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
 
+  // Admin-only build: never show the learner view, even if it was saved in localStorage.
+  useEffect(() => { if (ADMIN_ONLY && store.role !== 'admin') store.setRole('admin'); }, [store]);
+
   const groups = store.role === 'admin' ? ADMIN_NAV : learnerNav(store.cartCount);
   const ids = groups.flatMap((g) => g.items.map((i) => i.id));
   const activeId = ids.filter((id) => pathname.startsWith(id)).sort((a, b) => b.length - a.length)[0] ?? '';
@@ -107,8 +111,12 @@ export function Layout() {
           notificationCount={store.role === 'admin' ? 2 : 0}
           actions={
             <>
-              <span className="text-[13px] text-[#6B7280]">View as</span>
-              <RoleSwitch role={store.role} onChange={switchRole} />
+              {!ADMIN_ONLY && (
+                <>
+                  <span className="text-[13px] text-[#6B7280]">View as</span>
+                  <RoleSwitch role={store.role} onChange={switchRole} />
+                </>
+              )}
               {store.role === 'learner' && (
                 <button
                   type="button"

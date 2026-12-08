@@ -5,6 +5,7 @@ import {
 } from '../../components/saas';
 import { FilterBar, FilterDate, FilterSelect } from '../../components/shared/FilterBar';
 import { HoldNote } from '../../components/shared/HoldNote';
+import { ADMIN_ONLY } from '../../config';
 import { InvoiceModal } from '../../components/shared/InvoiceModal';
 import { StatusPill } from '../../components/shared/StatusPill';
 import { exportCsv, fmtDate } from '../../components/shared/format';
@@ -136,7 +137,7 @@ function InvoiceList() {
         }
         empty={<EmptyState title="No invoices found" description="Invoices are issued automatically when a payment is confirmed." />}
       />
-      <HoldNote>Credit notes for refunds are waiting for PM confirmation (part of Refunds).</HoldNote>
+      {!ADMIN_ONLY && <HoldNote>Credit notes for refunds are waiting for PM confirmation (part of Refunds).</HoldNote>}
       {viewing && <InvoiceModal order={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
