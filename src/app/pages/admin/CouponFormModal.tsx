@@ -39,6 +39,7 @@ export function CouponFormModal({ record, onClose }: { record: Coupon | null; on
     if (type === 'percentage' && !(v > 0 && v <= 100)) e.value = 'Enter a percentage greater than 0 and up to 100.';
     if (type === 'percentage' && cap && !(Number(cap) > 0)) e.cap = 'Enter a positive amount, or leave blank for no cap.';
     if (limit && !/^[1-9]\d*$/.test(limit)) e.limit = 'Enter a positive whole number, or leave blank for unlimited.';
+    else if (editing && limit && Number(limit) < record!.redeemed) e.limit = 'Usage limit cannot be lower than the number of coupons already redeemed.';
     if (!editing && expiry && expiry < todayISO()) e.expiry = 'Choose today or a future date.';
     if (courseIds.length === 0) e.courses = 'Map the coupon to at least one course.';
     setErrors(e);
@@ -49,7 +50,7 @@ export function CouponFormModal({ record, onClose }: { record: Coupon | null; on
       maxCap: type === 'percentage' && cap ? Number(cap) : undefined, expiry: expiry || undefined,
       usageLimit: limit ? Number(limit) : undefined, status: active ? 'active' : 'inactive', courseIds,
     });
-    if (!res.ok) { setErrors({ code: res.message }); return; }
+    if (!res.ok) { setErrors(res.message.startsWith('Usage limit') ? { limit: res.message } : { code: res.message }); return; }
     notify.success(editing ? 'Coupon updated — applies to future redemptions' : `Coupon ${code} created`);
     onClose();
   };
@@ -62,7 +63,7 @@ export function CouponFormModal({ record, onClose }: { record: Coupon | null; on
       onOpenChange={(o) => !o && onClose()}
       size="lg"
       title={editing ? 'Edit Coupon' : 'Create Coupon'}
-      description={editing ? `Changes apply to future redemptions only. Redeemed so far: ${record!.redeemed}.` : 'Coupons apply to the selling price of the courses they are mapped to.'}
+      description={editing ? `Changes apply to future purchases only. Redeemed so far: ${record!.redeemed}.` : 'Coupons apply to the selling price of the courses they are mapped to.'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -72,10 +73,10 @@ export function CouponFormModal({ record, onClose }: { record: Coupon | null; on
     >
       <div className="flex flex-col gap-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="Coupon code" required error={errors.code} hint="Unique, not case-sensitive. A–Z and 0–9, up to 20 characters.">
+          <FormField label="Coupon code" required error={errors.code} hint={editing ? 'The coupon code cannot be changed after creation.' : 'Unique, not case-sensitive. A–Z and 0–9, up to 20 characters.'}>
             {({ id, describedBy, invalid }) => (
               <TextInput id={id} aria-describedby={describedBy} invalid={invalid} maxLength={20} placeholder="e.g. SAVE10"
-                className="font-mono uppercase tracking-wide" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))} />
+                className="font-mono uppercase tracking-wide" value={code} disabled={editing} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))} />
             )}
           </FormField>
           <FormField label="Expiry date" error={errors.expiry} hint="Optional. Valid until the end of this day.">
@@ -107,7 +108,7 @@ export function CouponFormModal({ record, onClose }: { record: Coupon | null; on
               )}
             </FormField>
           )}
-          <FormField label="Usage limit" error={errors.limit} hint="Blank = unlimited.">
+          <FormField label="Usage limit" error={errors.limit} hint={editing ? `Blank = unlimited. At least ${record!.redeemed} (already redeemed).` : 'Blank = unlimited.'}>
             {({ id, describedBy, invalid }) => (
               <TextInput id={id} aria-describedby={describedBy} invalid={invalid} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ''))} />
             )}

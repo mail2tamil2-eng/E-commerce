@@ -114,13 +114,34 @@ function useStoreValue() {
     });
   const setPricingStatus = (id: string, status: CoursePricing['status']) =>
     update((st) => ({ ...st, pricing: st.pricing.map((x) => (x.id === id ? { ...x, status, updatedAt: nowISO() } : x)) }));
+  /** FRD §4.1 Delete: allowed only if the course has never been purchased. */
+  const coursePurchased = (courseId: string) => s.orders.some((o) => o.lines.some((l) => l.courseId === courseId));
   /** Removes the monetisation mapping only — never the LMS course or past orders. */
-  const removePricing = (id: string) => update((st) => ({ ...st, pricing: st.pricing.filter((x) => x.id !== id) }));
+  const removePricing = (id: string): Result => {
+    const p = s.pricing.find((x) => x.id === id);
+    if (p && coursePurchased(p.courseId)) return { ok: false, message: 'This course has been purchased, so its pricing cannot be removed. Deactivate it instead.' };
+    update((st) => ({ ...st, pricing: st.pricing.filter((x) => x.id !== id) }));
+    return { ok: true };
+  };
+  /** FRD §4.1 Mapped Coupons: set which coupons are mapped to a course (kept in each coupon's courseIds). */
+  const setCourseCoupons = (courseId: string, couponIds: string[]) =>
+    update((st) => ({
+      ...st,
+      coupons: st.coupons.map((c) => {
+        const want = couponIds.includes(c.id);
+        const has = c.courseIds.includes(courseId);
+        if (want === has) return c;
+        return { ...c, courseIds: want ? [...c.courseIds, courseId] : c.courseIds.filter((x) => x !== courseId) };
+      }),
+    }));
 
   /* ── Admin: coupons (§5) ─────────────────────────────────────────────── */
   const saveCoupon = (c: Omit<Coupon, 'id' | 'createdAt' | 'redeemed'> & { id?: string }): Result => {
     const dup = s.coupons.some((x) => x.code.toUpperCase() === c.code.toUpperCase() && x.id !== c.id);
     if (dup) return { ok: false, message: 'This coupon code already exists.' };
+    const prevRec = s.coupons.find((x) => x.id === c.id);
+    if (prevRec && c.usageLimit !== undefined && c.usageLimit < prevRec.redeemed)
+      return { ok: false, message: 'Usage limit cannot be lower than the number of coupons already redeemed.' };
     update((st) => {
       const prev = st.coupons.find((x) => x.id === c.id);
       const rec: Coupon = { ...c, id: c.id ?? uid('cp'), code: c.code.toUpperCase(), createdAt: prev?.createdAt ?? todayISO(), redeemed: prev?.redeemed ?? 0 };
@@ -128,12 +149,25 @@ function useStoreValue() {
     });
     return { ok: true };
   };
+  /** FRD §5.2 Activate: reasons that block activation (empty = can activate). */
+  const couponActivationIssues = (c: Coupon): string[] => {
+    const out: string[] = [];
+    const today = todayISO();
+    if (c.courseIds.length === 0) out.push('Map the coupon to at least one course.');
+    if (!(c.discountValue > 0) || (c.discountType === 'percentage' && c.discountValue > 100)) out.push('The discount value is not valid.');
+    if (c.expiry && c.expiry < today) out.push('The validity period has ended. Change the expiry date first.');
+    if (c.usageLimit !== undefined && c.redeemed >= c.usageLimit) out.push('The usage limit has been reached. Raise the limit first.');
+    return out;
+  };
+  /** Other active coupons already mapped to any of this coupon's courses (FRD §5.2 Activate — flagged to PM). */
+  const overlappingActiveCoupons = (c: Coupon) =>
+    s.coupons.filter((x) => x.id !== c.id && couponStatus(x) === 'active' && x.courseIds.some((id) => c.courseIds.includes(id)));
   const setCouponStatus = (id: string, status: Coupon['status']) =>
     update((st) => ({ ...st, coupons: st.coupons.map((x) => (x.id === id ? { ...x, status } : x)) }));
   const couponUsedInOrder = (c: Coupon) => c.redeemed > 0 || s.orders.some((o) => o.coupons.some((x) => x.code === c.code));
   const deleteCoupon = (id: string): Result => {
     const c = s.coupons.find((x) => x.id === id);
-    if (c && couponUsedInOrder(c)) return { ok: false, message: 'This coupon has been used in an order. Deactivate it instead.' };
+    if (c && couponUsedInOrder(c)) return { ok: false, message: 'This coupon has been used in an order and cannot be deleted. Deactivate it instead.' };
     update((st) => ({ ...st, coupons: st.coupons.filter((x) => x.id !== id) }));
     return { ok: true };
   };
@@ -245,8 +279,8 @@ function useStoreValue() {
   return {
     ...s,
     course, pricingFor, activePricing, pricedLine, couponsForCourse, totals, cartIssues, couponUsedInOrder,
-    savePricing, setPricingStatus, removePricing,
-    saveCoupon, setCouponStatus, deleteCoupon,
+    savePricing, setPricingStatus, removePricing, coursePurchased, setCourseCoupons,
+    saveCoupon, setCouponStatus, deleteCoupon, couponActivationIssues, overlappingActiveCoupons,
     addToCart, removeFromCart, applyCoupon, removeCoupon, acceptCartChanges, enrolFree,
     createPendingOrder, confirmPayment, retryEnrolment,
     saveGst, saveTenant, setRole, resetDemo,

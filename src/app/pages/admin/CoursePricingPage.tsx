@@ -92,6 +92,7 @@ export function CoursePricingPage() {
       rows.map(({ p, c }) => [c.title, c.category, p.priceType, p.originalPrice, p.discountType, p.discountValue, sellingPrice(p), mappedCoupons(p.courseId).length, p.status, fmtDate(p.updatedAt)]));
 
   const viewCourse = viewing ? store.course(viewing.courseId) : undefined;
+  const removeBlocked = removing ? store.coursePurchased(removing.courseId) : false;
 
   return (
     <div className="flex flex-col gap-6">
@@ -162,11 +163,21 @@ export function CoursePricingPage() {
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}
-        title="Remove course pricing?"
-        description="The course is removed from the storefront for future purchases. The LMS course, completed orders, invoices and enrolments are kept."
-        confirmLabel="Remove pricing"
+        tone={removeBlocked ? 'warning' : 'danger'}
+        title={removeBlocked ? 'This pricing can’t be removed' : 'Remove course pricing?'}
+        description={removeBlocked
+          ? 'This course has already been purchased, so its pricing cannot be removed. Deactivate it to hide it from the catalogue.'
+          : 'This course has never been purchased. It is removed from the storefront; the LMS course itself is kept.'}
+        confirmLabel={removeBlocked ? (removing?.status === 'active' ? 'Deactivate instead' : 'OK') : 'Remove pricing'}
         onConfirm={() => {
-          if (removing) { store.removePricing(removing.id); notify.success('Course pricing removed'); }
+          if (removing) {
+            if (removeBlocked) {
+              if (removing.status === 'active') { store.setPricingStatus(removing.id, 'inactive'); notify.success('Course hidden from the catalogue'); }
+            } else {
+              const r = store.removePricing(removing.id);
+              if (r.ok) notify.success('Course pricing removed'); else notify.error(r.message);
+            }
+          }
           setRemoving(null);
         }}
       />

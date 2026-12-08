@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { IndianRupee, Percent, Tag } from 'lucide-react';
-import { Button, FormField, Modal, SelectInput, TextInput, Toggle, notify } from '../../components/saas';
-import { HoldNote } from '../../components/shared/HoldNote';
+import { Button, Checkbox, FormField, Modal, SelectInput, TextInput, Toggle, notify } from '../../components/saas';
 import { Segmented } from '../../components/shared/Segmented';
-import { courseDiscount, inr, sellingPrice, validatePricing } from '../../domain/calc';
+import { couponStatus, couponValueLabel, courseDiscount, inr, sellingPrice, validatePricing } from '../../domain/calc';
 import { CATEGORIES } from '../../domain/seed';
 import { useStore } from '../../domain/store';
 import type { CoursePricing, DiscountType } from '../../domain/types';
@@ -22,6 +21,11 @@ export function PricingFormModal({ record, onClose }: { record: CoursePricing | 
   const [discountValue, setDiscountValue] = useState(record && record.discountType !== 'none' ? String(record.discountValue) : '');
   const [active, setActive] = useState(record ? record.status === 'active' : true);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // FRD §4.1 Mapped Coupons: admin adds/removes active coupons mapped to this course.
+  const [couponIds, setCouponIds] = useState<string[]>(
+    () => (record ? store.coupons.filter((c) => c.courseIds.includes(record.courseId) && couponStatus(c) === 'active').map((c) => c.id) : []),
+  );
+  const activeCoupons = store.coupons.filter((c) => couponStatus(c) === 'active');
 
   // One active pricing record per course: hide courses that already have one.
   const courseOptions = useMemo(
@@ -44,6 +48,9 @@ export function PricingFormModal({ record, onClose }: { record: CoursePricing | 
     setErrors(e);
     if (Object.keys(e).length) return;
     store.savePricing({ id: record?.id, courseId, ...draft, status: active ? 'active' : 'inactive' });
+    // Only active coupons are managed here; inactive/expired mappings are left as they are.
+    const keep = store.coupons.filter((c) => c.courseIds.includes(courseId) && couponStatus(c) !== 'active').map((c) => c.id);
+    store.setCourseCoupons(courseId, draft.priceType === 'free' ? keep : [...keep, ...couponIds]);
     notify.success(editing ? 'Pricing updated — applies to new purchases only' : 'Course pricing added');
     onClose();
   };
@@ -84,7 +91,7 @@ export function PricingFormModal({ record, onClose }: { record: CoursePricing | 
           options={[{ value: 'paid', label: 'Paid', icon: <IndianRupee /> }, { value: 'free', label: 'Free', icon: <Tag /> }]} />
 
         {priceType === 'free' ? (
-          <p className="m-0 rounded-lg bg-[#F9FAFB] px-3 py-2.5 text-[13px] text-[#4B5563]">Free courses sell at ₹0 — discounts and coupons don’t apply.</p>
+          <p className="m-0 rounded-lg bg-[#F9FAFB] px-3 py-2.5 text-[13px] text-[#4B5563]">Free courses sell at ₹0 — discounts and coupons don’t apply. Switching to Free unmaps active coupons.</p>
         ) : (
           <>
             <FormField label="Original price (INR)" required error={errors.originalPrice} hint="Greater than ₹0, up to two decimals.">
@@ -132,7 +139,28 @@ export function PricingFormModal({ record, onClose }: { record: CoursePricing | 
 
         <Toggle checked={active} onChange={setActive} label="Active — show in storefront" description="Only active records appear in the catalogue." />
 
-        <HoldNote>Mapping coupons from this screen is waiting for PM confirmation. Map courses from Coupons → Mapped courses for now.</HoldNote>
+        {priceType === 'paid' && (
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className="mb-1.5 flex w-full items-center justify-between p-0 text-[13px] font-semibold text-[#374151]">
+              <span>Mapped coupons <span className="font-normal text-[#6B7280]">(optional)</span></span>
+              <span className="font-medium text-[#6B7280]">{couponIds.length} selected</span>
+            </legend>
+            <p className="m-0 mb-2 text-[12px] text-[#6B7280]">Active coupons learners can apply to this course. Changes apply to future purchases only.</p>
+            {activeCoupons.length === 0 ? (
+              <p className="m-0 rounded-lg bg-[#F9FAFB] px-3 py-2.5 text-[13px] text-[#4B5563]">No active coupons. Create one in Coupons.</p>
+            ) : (
+              <ul className="m-0 max-h-44 list-none overflow-y-auto rounded-lg border border-[#D1D5DB] p-1">
+                {activeCoupons.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 rounded-md px-2.5 py-2 hover:bg-[#F9FAFB]">
+                    <Checkbox label={c.code} checked={couponIds.includes(c.id)}
+                      onChange={(on) => setCouponIds((ids) => (on ? [...ids, c.id] : ids.filter((x) => x !== c.id)))} />
+                    <span className="shrink-0 text-[12px] text-[#6B7280]">{couponValueLabel(c)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </fieldset>
+        )}
       </div>
     </Modal>
   );

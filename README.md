@@ -4,7 +4,7 @@ Course pricing, coupons, cart, checkout with GST, orders and tax invoices for th
 Built on the **AI Content Authoring design system** (from the `Content-creation` repo,
 `src/app/components/saas/`) re-themed with **primary colour `#F48120`**.
 
-Scope follows *Axle Korp E-Commerce FRD 27-10-2026*. **Bundles, Refunds and the Pre-login Homepage are on
+Scope follows the updated *Axle Korp E-Commerce FRD 27-10-2026*. **Bundles, Refunds and the Pre-login Homepage are on
 hold** pending PM confirmation. See [`docs/FRD_COVERAGE.md`](docs/FRD_COVERAGE.md) for coverage and open questions.
 
 ## Run

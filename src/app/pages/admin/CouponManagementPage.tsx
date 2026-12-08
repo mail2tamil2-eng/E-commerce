@@ -21,10 +21,12 @@ export function CouponManagementPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [hasLimit, setHasLimit] = useState('');
+  const [mapped, setMapped] = useState('');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Coupon | null | undefined>(undefined);
   const [viewing, setViewing] = useState<Coupon | null>(null);
   const [deleting, setDeleting] = useState<Coupon | null>(null);
+  const [toggling, setToggling] = useState<Coupon | null>(null);
 
   const rows = useMemo(() => {
     const ql = q.trim().toLowerCase();
@@ -32,8 +34,14 @@ export function CouponManagementPage() {
       (!ql || c.code.toLowerCase().includes(ql) || c.description.toLowerCase().includes(ql)) &&
       (!type || c.discountType === type) && (!status || couponStatus(c) === status) &&
       (!from || (c.expiry && c.expiry >= from)) && (!to || (c.expiry && c.expiry <= to)) &&
-      (!hasLimit || (hasLimit === 'yes' ? c.usageLimit !== undefined : c.usageLimit === undefined)));
-  }, [store.coupons, q, type, status, from, to, hasLimit]);
+      (!hasLimit || (hasLimit === 'yes' ? c.usageLimit !== undefined : c.usageLimit === undefined)) &&
+      (!mapped || c.courseIds.includes(mapped)));
+  }, [store.coupons, q, type, status, from, to, hasLimit, mapped]);
+
+  const mappedOptions = useMemo(() => {
+    const ids = [...new Set(store.coupons.flatMap((c) => c.courseIds))];
+    return ids.map((id) => ({ value: id, label: store.course(id)?.title ?? id })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [store]);
 
   const counts = store.coupons.reduce<Record<string, number>>((a, c) => ({ ...a, [couponStatus(c)]: (a[couponStatus(c)] ?? 0) + 1 }), {});
   const reset = (fn: (v: string) => void) => (v: string) => { fn(v); setPage(1); };
@@ -65,7 +73,7 @@ export function CouponManagementPage() {
             items={[
               {
                 label: c.status === 'active' ? 'Deactivate' : 'Activate', icon: <Power />,
-                onSelect: () => { store.setCouponStatus(c.id, c.status === 'active' ? 'inactive' : 'active'); notify.success(`${c.code} ${c.status === 'active' ? 'deactivated' : 'activated'}`); },
+                onSelect: () => setToggling(c),
               },
               { type: 'separator' },
               { label: 'Delete', icon: <Trash2 />, destructive: true, onSelect: () => setDeleting(c) },
@@ -77,10 +85,14 @@ export function CouponManagementPage() {
   ];
 
   const onExport = () => exportCsv('coupons.csv',
-    ['Code', 'Description', 'Discount Type', 'Discount Value', 'Max Cap', 'Mapped Courses', 'Redeemed', 'Usage Limit', 'Expiry', 'Status', 'Created On'],
-    rows.map((c) => [c.code, c.description, c.discountType, c.discountValue, c.maxCap ?? '', courseNames(c).join('; '), c.redeemed, c.usageLimit ?? 'Unlimited', c.expiry ?? '', couponStatus(c), c.createdAt]));
+    ['Coupon Code', 'Description', 'Discount Type', 'Value', 'Discount Cap', 'Mapped Items', 'Redeemed/Limit', 'Expiry', 'Status', 'Created On'],
+    rows.map((c) => [c.code, c.description, c.discountType === 'flat' ? 'Flat' : 'Percentage', c.discountValue, c.maxCap ?? '', courseNames(c).join('; '),
+      `${c.redeemed}/${c.usageLimit ?? 'Unlimited'}`, c.expiry ?? '', COUPON_PILL[couponStatus(c)].label, c.createdAt]));
 
   const usedDelete = deleting ? store.couponUsedInOrder(deleting) : false;
+  const activating = toggling?.status === 'inactive';
+  const blockers = toggling && activating ? store.couponActivationIssues(toggling) : [];
+  const overlaps = toggling && activating ? store.overlappingActiveCoupons(toggling) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,6 +127,7 @@ export function CouponManagementPage() {
             <FilterSelect label="Status" value={status} onChange={reset(setStatus)} options={(['active', 'inactive', 'expired', 'exhausted'] as const).map((s) => ({ value: s, label: COUPON_PILL[s].label }))} />
             <FilterDate label="Expiry from" value={from} onChange={reset(setFrom)} />
             <FilterDate label="Expiry to" value={to} onChange={reset(setTo)} />
+            <FilterSelect label="Mapped course" value={mapped} onChange={reset(setMapped)} options={mappedOptions} />
             <FilterSelect label="Usage limit" value={hasLimit} onChange={reset(setHasLimit)} options={[{ value: 'yes', label: 'Has limit' }, { value: 'no', label: 'Unlimited' }]} />
           </FilterBar>
         }
@@ -157,16 +170,50 @@ export function CouponManagementPage() {
         )}
       </Modal>
 
+      <Modal
+        open={!!toggling}
+        onOpenChange={(o) => !o && setToggling(null)}
+        size="sm"
+        tone={blockers.length ? 'warning' : activating ? 'info' : 'warning'}
+        title={blockers.length ? `${toggling?.code} can’t be activated` : activating ? `Activate ${toggling?.code}?` : `Deactivate ${toggling?.code}?`}
+        description={blockers.length ? 'Fix the following, then try again.'
+          : activating ? 'Are you sure you want to activate this coupon? It will be available for eligible course purchases.'
+          : 'Are you sure you want to deactivate this coupon? It will no longer be available for new purchases.'}
+        footer={blockers.length ? <Button variant="secondary" onClick={() => setToggling(null)}>Close</Button> : (
+          <>
+            <Button variant="secondary" onClick={() => setToggling(null)}>Cancel</Button>
+            <Button onClick={() => {
+              if (!toggling) return;
+              store.setCouponStatus(toggling.id, activating ? 'active' : 'inactive');
+              notify.success(`${toggling.code} ${activating ? 'activated' : 'deactivated'}`);
+              setToggling(null);
+            }}>{activating ? 'Activate' : 'Deactivate'}</Button>
+          </>
+        )}
+      >
+        {blockers.length > 0 && (
+          <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-[13px] text-[#374151]">{blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+        )}
+        {!blockers.length && overlaps.length > 0 && (
+          <p className="m-0 rounded-lg bg-[#FFFBEB] px-3 py-2 text-[12px] text-[#92400E]">
+            Also active on the same courses: {overlaps.map((o) => o.code).join(', ')}. Learners can apply one coupon per course.
+          </p>
+        )}
+        {!blockers.length && !activating && (
+          <p className="m-0 text-[12px] text-[#6B7280]">Carts using it are rechecked. Redemptions so far ({toggling?.redeemed}) are kept.</p>
+        )}
+      </Modal>
+
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
         tone={usedDelete ? 'warning' : 'danger'}
         title={usedDelete ? 'This coupon can’t be deleted' : `Delete ${deleting?.code}?`}
-        description={usedDelete ? 'This coupon has been used in an order. Deactivate it instead.' : 'This coupon has never been used in an order, so it can be deleted permanently.'}
-        confirmLabel={usedDelete ? 'Deactivate instead' : 'Delete coupon'}
+        description={usedDelete ? 'This coupon has been used in an order and cannot be deleted. Deactivate it instead.' : 'This coupon has never been used in an order, so it can be deleted permanently.'}
+        confirmLabel={usedDelete ? (deleting?.status === 'active' ? 'Deactivate instead' : 'OK') : 'Delete coupon'}
         onConfirm={() => {
           if (!deleting) return;
-          if (usedDelete) { store.setCouponStatus(deleting.id, 'inactive'); notify.success(`${deleting.code} deactivated`); }
+          if (usedDelete && deleting.status === 'active') { store.setCouponStatus(deleting.id, 'inactive'); notify.success(`${deleting.code} deactivated`); }
           else { const r = store.deleteCoupon(deleting.id); if (r.ok) notify.success(`${deleting.code} deleted`); else notify.error(r.message); }
           setDeleting(null);
         }}

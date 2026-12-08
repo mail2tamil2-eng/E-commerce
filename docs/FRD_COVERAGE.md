@@ -1,4 +1,4 @@
-# FRD coverage — Axle Korp E-Commerce (FRD v1.0, 27-10-2026)
+# FRD coverage — Axle Korp E-Commerce (FRD 27-10-2026, updated revision)
 
 Status of each FRD section in this prototype. **On hold** items are waiting for PM confirmation.
 
@@ -6,7 +6,7 @@ Status of each FRD section in this prototype. **On hold** items are waiting for 
 |---|---|---|
 | §2 Tenant enablement and roles | Built | Settings (`/admin/settings`) |
 | §4 Course pricing and discounts | Built | Course Pricing (`/admin/pricing`) |
-| §4.1 Mapped Coupons field on pricing | **On hold** (marked "hold" in FRD) | Coupons are mapped from the coupon form instead |
+| §4.1 Mapped Coupons field on pricing | Built (add/remove active coupons; kept in sync with the coupon's mapped courses) | Course Pricing → Edit |
 | §5 Coupons, with the **revised** application rules | Built | Coupons (`/admin/coupons`), Cart |
 | §6 Bundles | **On hold** | `/on-hold/bundles` |
 | §7 Cart, coupons, summary, revalidation | Built (courses only, no bundle rows) | Cart (`/learn/cart`) |
@@ -24,6 +24,15 @@ Status of each FRD section in this prototype. **On hold** items are waiting for 
 - **Coupons**: added Mapped courses (one or many), Maximum discount cap for % coupons, Active/Inactive with Expired and Exhausted derived automatically, filters, view, and delete only if never used (otherwise deactivate). Plus CSV export.
 - **Cart**: the revised §5.3 rules. Learners can apply several coupons per order, at most one per course. A coupon applies to all of its mapped courses in the cart, and replacing a coupon on a course asks for confirmation. Only applicable coupons are listed.
 
+## Updated FRD revision — what changed in the prototype
+
+- **§4.1 Pricing**: Mapped Coupons is now editable from the pricing form (active coupons only; switching to Free unmaps them). **Remove pricing is allowed only if the course has never been purchased**; otherwise the admin is offered Deactivate instead. Category and Course stay locked after creation.
+- **§5.2 Coupons list**: Mapped course filter added. CSV columns are now Coupon Code, Description, Discount Type, Value, Discount Cap, Mapped Items, Redeemed/Limit, Expiry, Status, Created On.
+- **Edit coupon**: the coupon code is locked after creation. The usage limit cannot be set below the redeemed count ("Usage limit cannot be lower than the number of coupons already redeemed."). Changes apply to future purchases only.
+- **Activate**: confirmation with the FRD wording. Activation is blocked if the coupon has no mapped course, an invalid value, an ended validity period or an exhausted limit.
+- **Deactivate**: confirmation with the FRD wording. Carts are rechecked; the redemption count is kept.
+- **Delete**: message updated to "This coupon has been used in an order and cannot be deleted. Deactivate it instead."
+
 ## Calculation rules used (verified by `npm run check:calc`)
 
 - Course selling price = original − course discount (flat, or original × % ÷ 100).
@@ -40,6 +49,9 @@ Status of each FRD section in this prototype. **On hold** items are waiting for 
 5. **§6 allocation formula**: Allocated Price = Course Share (a %) × Bundle Selling Price needs ÷ 100 (37.5 × 6,000 ≠ 2,250). Bundles are on hold anyway.
 6. **Homepage hold scope**: is the logged-in course catalogue on hold too, or only the public pre-login homepage (§13)?
 7. **GST rate / SAC**: the FRD says 18% is illustrative and must be confirmed with finance.
+8. **New Activate rule vs multi-coupon cart**: Activate now says "No other active coupon is mapped to the selected courses". That would allow only one active coupon per course, which conflicts with the revised §5.3 rules (several coupons, learner picks one per course, replace with confirmation). The prototype **warns** about overlapping active coupons but does not block. Please confirm which rule wins.
+9. **Validity period**: Activate checks "today is within the validity period", but the coupon form has only an expiry date, no start date. Is a start date needed?
+10. **§4.1 Mapped Coupons** still says "one coupon redeemable per order", same conflict as question 1.
 
 ## Prototype limits
 
