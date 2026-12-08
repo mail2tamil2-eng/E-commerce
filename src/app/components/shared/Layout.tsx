@@ -118,7 +118,7 @@ export function Layout() {
                 >
                   <ShoppingCart className="size-5 text-gray-600" />
                   {store.cartCount > 0 && (
-                    <span aria-hidden className="absolute -right-0.5 -top-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-[#F48120] px-1 text-[11px] font-bold leading-[18px] text-[#111827]">
+                    <span aria-hidden className="absolute -right-0.5 -top-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-primary-gradient px-1 text-[11px] font-bold leading-[18px] text-[#111827]">
                       {store.cartCount}
                     </span>
                   )}

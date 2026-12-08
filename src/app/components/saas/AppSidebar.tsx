@@ -78,7 +78,7 @@ function NavItemRow({
           active ? 'bg-[#FFF3E5]' : 'hover:bg-[#F9FAFB]',
         )}
       >
-        <span className={cn('relative flex size-[34px] shrink-0 items-center justify-center rounded-[9px] transition-colors', active ? 'bg-[#F48120]' : 'bg-[#F3F4F6]')}>
+        <span className={cn('relative flex size-[34px] shrink-0 items-center justify-center rounded-[9px] transition-colors', active ? 'bg-primary-gradient' : 'bg-[#F3F4F6]')}>
           <Icon className={cn('size-[17px]', active ? 'text-[#111827]' : 'text-[#6B7280]')} />
           {collapsed && !!item.badge && <span aria-hidden className="absolute -right-1 -top-1 size-2.5 rounded-full border-2 border-white bg-[#C2410C]" />}
         </span>

@@ -59,7 +59,7 @@ export function CataloguePage() {
                   </div>
                   <h2 className="m-0 text-[15px] font-bold leading-snug text-[#111827]">{c.title}</h2>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#4B5563]">
-                    <span className="inline-flex items-center gap-1"><Star aria-hidden className="size-3.5 fill-[#F48120] text-[#C2410C]" /><span className="font-semibold text-[#111827]">{c.rating}</span> ({c.ratingCount})</span>
+                    <span className="inline-flex items-center gap-1"><Star aria-hidden className="size-3.5 fill-[#F6A117] text-[#C2410C]" /><span className="font-semibold text-[#111827]">{c.rating}</span> ({c.ratingCount})</span>
                     <span className="inline-flex items-center gap-1"><Users aria-hidden className="size-3.5" />{c.learners.toLocaleString('en-IN')} learners</span>
                     <span className="inline-flex items-center gap-1"><Clock aria-hidden className="size-3.5" />{c.durationHrs}h · {c.lessons} lessons</span>
                   </div>

@@ -9,7 +9,7 @@ const tones: Record<PillTone, { cls: string; dot: string }> = {
   danger: { cls: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-600' },
   neutral: { cls: 'bg-gray-100 text-gray-700 border-gray-200', dot: 'bg-gray-500' },
   info: { cls: 'bg-[#EEF4FB] text-[#154880] border-[#ADC8E8]', dot: 'bg-[#154880]' },
-  brand: { cls: 'bg-[#FEF3E9] text-[#9A3412] border-[#FBC795]', dot: 'bg-[#F48120]' },
+  brand: { cls: 'bg-[#FEF3E9] text-[#9A3412] border-[#FBC795]', dot: 'bg-primary-gradient' },
 };
 
 /** Status label with a dot. The text always carries the meaning (never colour alone). */
