@@ -1,0 +1,17 @@
+*, *::before, *::after { box-sizing: border-box; }
+body { font-family: 'Nunito Sans', system-ui, sans-serif; }
+
+/* Form fields: one focus style everywhere (border colour #6B7280 at rest is set per component).
+   !important so it also wins over inline border colours. */
+:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea):focus-visible {
+  border-color: #C2410C !important;
+  box-shadow: 0 0 0 3px rgba(244, 129, 32, .3);
+  outline: none;
+}
+
+/* Invoice printing: only the invoice is printed ("Download PDF" → Save as PDF). */
+@media print {
+  body * { visibility: hidden !important; }
+  .print-area, .print-area * { visibility: visible !important; }
+  .print-area { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 24px; }
+}
