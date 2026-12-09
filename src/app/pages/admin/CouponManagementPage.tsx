@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { BadgePercent, CircleCheck, Download, Eye, Pencil, Plus, Power, Ticket, Trash2, TriangleAlert } from 'lucide-react';
+import { Download, Eye, Pencil, Plus, Power, Ticket, Trash2 } from 'lucide-react';
 import {
-  Button, ConfirmDialog, DataTable, DropdownMenu, EmptyState, IconButton, Modal, PageHeader, Pagination, SearchBar, StatWidget, notify, type Column,
+  Button, ConfirmDialog, DataTable, DropdownMenu, EmptyState, IconButton, Modal, PageHeader, Pagination, SearchBar, notify, type Column,
 } from '../../components/saas';
 import { FilterBar, FilterDate, FilterSelect } from '../../components/shared/FilterBar';
 import { COUPON_PILL, StatusPill } from '../../components/shared/StatusPill';
@@ -43,7 +43,6 @@ export function CouponManagementPage() {
     return ids.map((id) => ({ value: id, label: store.course(id)?.title ?? id })).sort((a, b) => a.label.localeCompare(b.label));
   }, [store]);
 
-  const counts = store.coupons.reduce<Record<string, number>>((a, c) => ({ ...a, [couponStatus(c)]: (a[couponStatus(c)] ?? 0) + 1 }), {});
   const reset = (fn: (v: string) => void) => (v: string) => { fn(v); setPage(1); };
   const courseNames = (c: Coupon) => c.courseIds.map((id) => store.course(id)?.title ?? id);
 
@@ -107,12 +106,6 @@ export function CouponManagementPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatWidget label="Total coupons" value={store.coupons.length} icon={Ticket} tone="orange" />
-        <StatWidget label="Active" value={counts.active ?? 0} icon={CircleCheck} tone="green" />
-        <StatWidget label="Expired or exhausted" value={(counts.expired ?? 0) + (counts.exhausted ?? 0)} icon={TriangleAlert} tone="amber" />
-        <StatWidget label="Total redemptions" value={store.coupons.reduce((a, c) => a + c.redeemed, 0)} icon={BadgePercent} tone="violet" />
-      </div>
 
       <DataTable
         caption="Coupons"

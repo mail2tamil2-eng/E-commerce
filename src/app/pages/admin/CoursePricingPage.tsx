@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Download, Eye, IndianRupee, Pencil, Plus, Power, Tag, Trash2, TrendingDown, Wallet } from 'lucide-react';
+import { Download, Eye, IndianRupee, Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import {
-  Button, ConfirmDialog, DataTable, DropdownMenu, EmptyState, IconButton, Modal, PageHeader, Pagination, SearchBar, StatWidget, notify, type Column,
+  Button, ConfirmDialog, DataTable, DropdownMenu, EmptyState, IconButton, Modal, PageHeader, Pagination, SearchBar, notify, type Column,
 } from '../../components/saas';
 import { FilterBar, FilterDate, FilterSelect } from '../../components/shared/FilterBar';
 import { CourseThumb } from '../../components/shared/CourseThumb';
@@ -40,9 +40,6 @@ export function CoursePricingPage() {
       .sort((a, b) => b.p.updatedAt.localeCompare(a.p.updatedAt));
   }, [store, q, cat, type, status, disc, since]);
 
-  const paid = store.pricing.filter((p) => p.priceType === 'paid');
-  const active = store.pricing.filter((p) => p.status === 'active');
-  const avgSaving = paid.length ? Math.round(paid.reduce((a, p) => a + courseDiscount(p), 0) / paid.length) : 0;
   const reset = (fn: (v: string) => void) => (v: string) => { fn(v); setPage(1); };
 
   const columns: Column<(typeof rows)[number]>[] = [
@@ -107,12 +104,6 @@ export function CoursePricingPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatWidget label="Priced courses" value={store.pricing.length} icon={Tag} tone="orange" />
-        <StatWidget label="Live in catalogue" value={active.length} icon={Eye} tone="green" hint={`${store.pricing.length - active.length} inactive`} />
-        <StatWidget label="Paid courses" value={paid.length} icon={Wallet} tone="amber" hint={`${store.pricing.length - paid.length} free`} />
-        <StatWidget label="Avg. course discount" value={inr(avgSaving)} icon={TrendingDown} tone="violet" />
-      </div>
 
       <DataTable
         caption="Course pricing records"

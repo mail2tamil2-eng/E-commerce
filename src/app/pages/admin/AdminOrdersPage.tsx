@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { AlertTriangle, Clock, Download, Eye, FileText, IndianRupee, Receipt, RefreshCw } from 'lucide-react';
-import { Button, DataTable, DropdownMenu, EmptyState, IconButton, PageHeader, Pagination, SearchBar, StatWidget, notify, type Column } from '../../components/saas';
+import { Clock, Download, Eye, FileText, Receipt, RefreshCw } from 'lucide-react';
+import { Button, DataTable, DropdownMenu, EmptyState, IconButton, PageHeader, Pagination, SearchBar, notify, type Column } from '../../components/saas';
 import { FilterBar, FilterDate, FilterSelect } from '../../components/shared/FilterBar';
 import { InvoiceModal } from '../../components/shared/InvoiceModal';
 import { ENROLMENT_PILL, PAYMENT_PILL, StatusPill } from '../../components/shared/StatusPill';
@@ -37,7 +37,6 @@ export function AdminOrdersPage() {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [store.orders, q, from, to, pay, enr, coupon, course]);
 
-  const paid = store.orders.filter((o) => o.paymentStatus === 'success');
   const reset = (fn: (v: string) => void) => (v: string) => { fn(v); setPage(1); };
   const usedCoupons = [...new Set(store.orders.flatMap((o) => o.coupons.map((c) => c.code)))];
   const soldCourses = [...new Set(store.orders.flatMap((o) => o.lines.map((l) => l.courseId)))];
@@ -80,12 +79,6 @@ export function AdminOrdersPage() {
       <PageHeader title="Orders" breadcrumbs={[{ label: 'E-Commerce' }, { label: 'Orders' }]}
         actions={<Button variant="secondary" leftIcon={<Download />} onClick={onExport}>Export CSV</Button>} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatWidget label="Total orders" value={store.orders.length} icon={Receipt} tone="orange" />
-        <StatWidget label="Paid revenue (incl. GST)" value={inr(paid.reduce((a, o) => a + o.total, 0))} icon={IndianRupee} tone="green" hint={`${paid.length} paid orders`} />
-        <StatWidget label="Pending reconciliation" value={store.orders.filter((o) => o.paymentStatus === 'pending').length} icon={Clock} tone="amber" />
-        <StatWidget label="Enrolment failures" value={store.orders.filter((o) => o.enrolment === 'failed').length} icon={AlertTriangle} tone="pink" />
-      </div>
 
       <DataTable
         caption="Orders"
